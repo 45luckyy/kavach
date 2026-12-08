@@ -1,3 +1,11 @@
 [client]
 # Show users a generic error; tracebacks and file paths go to the server log only.
 showErrorDetails = "none"
+
+[theme]
+# Light theme with a deep saffron accent. Text colours meet WCAG AA contrast on these backgrounds.
+base = "light"
+primaryColor = "#C2410C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFF7ED"
+textColor = "#1C1917"

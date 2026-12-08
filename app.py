@@ -12,10 +12,61 @@ MODEL_PATH = Path("models/baseline.joblib")
 # Scam SMS/WhatsApp texts are short. The cap stops huge pastes from tying up the shared CPU;
 # Streamlit enforces max_chars on the server too, not just in the browser.
 MAX_CHARS = 2000
+REPO_URL = "https://github.com/45luckyy/kavach"
 
-st.set_page_config(page_title="Kavach", page_icon="🛡️")
-st.title("🛡️ Kavach")
-st.caption("Scam message checker for Hindi, Hinglish and English SMS / WhatsApp messages.")
+# (button label, message). The .example domain is reserved, so these links can never be live.
+EXAMPLES = [
+    ("Hinglish · KYC scam",
+     "Aapka KYC expire ho gaya hai. Account block hone se bachane ke liye turant is link par "
+     "update karein: http://kyc-update.example/verify"),
+    ("हिन्दी · बिजली scam",
+     "प्रिय ग्राहक, आपका बिजली कनेक्शन आज रात 9:30 बजे काट दिया जाएगा क्योंकि पिछला बिल अपडेट नहीं हुआ। "
+     "तुरंत बिजली अधिकारी को 98XXXXXX10 पर कॉल करें।"),
+    ("English · lottery scam",
+     "Congratulations! You have won Rs 25,00,000 in our lucky draw lottery. Pay a processing fee "
+     "of Rs 4,999 by UPI today to claim your prize."),
+    ("Hinglish · normal",
+     "Bhai kal 7 baje office ke bahar milte hain, chai peeyenge. Late mat hona."),
+    ("हिन्दी · normal",
+     "मम्मी, मैं शाम 6 बजे तक घर पहुँच जाऊँगा। खाना मत बनाना, बाहर से ले आऊँगा।"),
+    ("English · normal",
+     "Your order #4821 has been delivered. Thank you for shopping with us!"),
+]
+
+# Short titles for the rule ids in kavach.explain: (icon, English, Hindi).
+FLAG_TITLES = {
+    "link": ("🔗", "Suspicious link", "संदिग्ध लिंक"),
+    "otp": ("🔑", "Asks for OTP / PIN", "OTP या PIN की माँग"),
+    "kyc": ("🪪", "KYC / ID update", "KYC या पहचान अपडेट"),
+    "urgency": ("⏰", "Pressure to act fast", "जल्दबाज़ी का दबाव"),
+    "threat": ("⚠️", "Threat", "धमकी"),
+    "prize": ("🎁", "Prize bait", "इनाम का लालच"),
+    "money": ("💸", "Money request", "पैसों की माँग"),
+}
+
+# UI text as (English, Hindi).
+T = {
+    "scam": ("Likely scam ({:.0%} confidence)", "संभावित धोखाधड़ी ({:.0%} भरोसा)"),
+    "careful": ("Model says legit ({:.0%}), but the message has warning signs. Be careful.",
+                "मॉडल के हिसाब से सुरक्षित ({:.0%}), पर संदेश में ख़तरे के संकेत हैं। सावधान रहें।"),
+    "safe": ("Looks safe ({:.0%} confidence)", "सुरक्षित लगता है ({:.0%} भरोसा)"),
+    "risk": ("Scam risk: {:.0%}", "धोखाधड़ी का जोखिम: {:.0%}"),
+    "flags": ("Red flags", "ख़तरे के संकेत"),
+    "todo": ("What to do now", "अब क्या करें"),
+    "tips": ("Don't click the link, don't pay, and never share an OTP or PIN. "
+             "Block the sender, then report it:",
+             "लिंक न खोलें, पैसे न भेजें, और OTP या PIN किसी को न बताएं। "
+             "भेजने वाले को ब्लॉक करें, फिर रिपोर्ट करें:"),
+    "safe_tip": ("No red flags found. Still unsure? Contact the company through its official app "
+                 "or website, not through a number in the message.",
+                 "कोई ख़तरे का संकेत नहीं मिला। फिर भी शक हो तो कंपनी से उसके आधिकारिक ऐप या वेबसाइट से "
+                 "संपर्क करें, संदेश में दिए नंबर से नहीं।"),
+}
+
+
+def _use_example(message: str):
+    st.session_state.message = message
+    st.session_state.auto_check = True
 
 
 @st.cache_resource
@@ -23,37 +74,80 @@ def get_model():
     return load(MODEL_PATH) if MODEL_PATH.exists() else None
 
 
+st.set_page_config(page_title="Kavach · Scam message checker", page_icon="🛡️")
+st.title("🛡️ Kavach")
+st.markdown("**Is this message a scam?** Paste any SMS or WhatsApp message in Hindi, Hinglish "
+            "or English. Kavach gives a verdict, explains the red flags, and shows where to report it.")
+
 model = get_model()
 if model is None:
     st.error("No model found. Train it first: `python -m kavach.baseline`")
     st.stop()
 
-text = st.text_area("Message", height=150, max_chars=MAX_CHARS,
+st.caption("Try an example")
+with st.container(horizontal=True, gap="small"):
+    for i, (label, message) in enumerate(EXAMPLES):
+        st.button(label, key=f"example_{i}", on_click=_use_example, args=(message,))
+
+text = st.text_area("Message", key="message", height=150, max_chars=MAX_CHARS,
                     placeholder="Aapka KYC expire ho gaya hai, turant is link par update karein...")
-lang = st.radio("Explain in", ["English", "हिन्दी"], horizontal=True)
+st.caption("🔒 Your message is checked on the spot and not saved.")
 
-if st.button("Check", type="primary") and text.strip():
-    label = model.predict([normalize_text(text)])[0]
-    proba = dict(zip(model.classes_, model.predict_proba([normalize_text(text)])[0]))
-    flags = red_flags(text)
-    is_scam = label != "legit"
+with st.container(horizontal=True, vertical_alignment="center"):
+    check = st.button("Check message", key="check", type="primary", icon="🔍")
+    lang = st.radio("Explain in", ["English", "हिन्दी"], key="lang", horizontal=True,
+                    label_visibility="collapsed")
+hi = int(lang != "English")
 
-    if is_scam:
-        st.error(f"Likely scam ({proba[label]:.0%} confidence)")
-    elif flags:
-        st.warning(f"Model says legit ({proba[label]:.0%}), but the message has warning signs. Be careful.")
+if check or st.session_state.pop("auto_check", False):
+    if not text.strip():
+        st.info("Paste a message first, or tap one of the examples above.")
     else:
-        st.success(f"Looks legit ({proba[label]:.0%} confidence)")
+        clean = normalize_text(text)
+        label = model.predict([clean])[0]
+        proba = dict(zip(model.classes_, model.predict_proba([clean])[0]))
+        risk = 1 - proba["legit"]
+        flags = red_flags(text)
+        is_scam = label != "legit"
 
-    if flags:
-        st.subheader("Red flags" if lang == "English" else "ख़तरे के संकेत")
-        for f in flags:
-            st.markdown(f"- {f['en'] if lang == 'English' else f['hi']}")
+        with st.container(border=True):
+            if is_scam:
+                st.error(T["scam"][hi].format(proba[label]), icon="🚨")
+            elif flags:
+                st.warning(T["careful"][hi].format(proba[label]), icon="⚠️")
+            else:
+                st.success(T["safe"][hi].format(proba[label]), icon="✅")
+            st.progress(risk, text=T["risk"][hi].format(risk))
 
-    if is_scam or flags:
-        st.subheader("Report it")
-        for link in REPORT_LINKS:
-            st.markdown(f"- [{link['name']}]({link['url']}): {link['when']}")
+            if flags:
+                st.subheader(T["flags"][hi])
+                for f in flags:
+                    icon, en, hi_title = FLAG_TITLES[f["id"]]
+                    st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}")
+            elif not is_scam:
+                st.caption(T["safe_tip"][hi])
+
+        if is_scam or flags:
+            st.subheader(T["todo"][hi])
+            st.markdown(T["tips"][hi])
+            for link in REPORT_LINKS:
+                st.markdown(f"- **[{link['name']}]({link['url']})**: {link['when']}")
 
 st.divider()
-st.caption("A machine learning demo, not a guarantee. When in doubt, don't click, don't pay, and call 1930.")
+with st.expander("How Kavach works"):
+    st.markdown(
+        "1. The message is cleaned up (numbers masked, spacing fixed).\n"
+        "2. A **TF-IDF + Logistic Regression** model reads character patterns, so it copes with "
+        "Hinglish spellings (*turant*, *turnt*) and Devanagari without a tokenizer. It runs on a plain CPU.\n"
+        "3. Simple, transparent **rules** point out the red flags, in English or Hindi.")
+    st.markdown("**Scores of the model running here** (on messages it never saw in training):")
+    c1, c2, c3 = st.columns(3)
+    # From docs/results/baseline: held-out split, and the 150 hand-written Hindi/Hinglish messages.
+    c1.metric("English test macro-F1", "0.97")
+    c2.metric("Hindi accuracy", "0.80")
+    c3.metric("Hinglish accuracy", "0.80")
+    st.caption("A QLoRA fine-tuned Qwen2.5-3B scores 0.93 on Hindi and Hinglish, but it's too big for "
+               f"free CPU hosting. Full results and code are on [GitHub]({REPO_URL}).")
+
+st.caption("A machine learning demo, not a guarantee. When in doubt, don't click, don't pay, and call **1930**. "
+           f"· [Source on GitHub]({REPO_URL})")
