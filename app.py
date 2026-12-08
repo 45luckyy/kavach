@@ -9,6 +9,9 @@ from kavach.explain import red_flags
 from kavach.report import REPORT_LINKS
 
 MODEL_PATH = Path("models/baseline.joblib")
+# Scam SMS/WhatsApp texts are short. The cap stops huge pastes from tying up the shared CPU;
+# Streamlit enforces max_chars on the server too, not just in the browser.
+MAX_CHARS = 2000
 
 st.set_page_config(page_title="Kavach", page_icon="🛡️")
 st.title("🛡️ Kavach")
@@ -25,7 +28,7 @@ if model is None:
     st.error("No model found. Train it first: `python -m kavach.baseline`")
     st.stop()
 
-text = st.text_area("Message", height=150,
+text = st.text_area("Message", height=150, max_chars=MAX_CHARS,
                     placeholder="Aapka KYC expire ho gaya hai, turant is link par update karein...")
 lang = st.radio("Explain in", ["English", "हिन्दी"], horizontal=True)
 

@@ -1,0 +1,3 @@
+[client]
+# Show users a generic error; tracebacks and file paths go to the server log only.
+showErrorDetails = "none"
