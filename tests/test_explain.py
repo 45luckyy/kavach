@@ -62,3 +62,8 @@ def test_flags_job_and_fee_scams():
     assert "job" in _ids("part time task hai, YouTube video like karo aur 150 per like kamao")
     assert "money" in _ids("Processing ke liye 2,500 pehle jama karein")
     assert "prize" in _ids("Aapka number lucky draw me chuna gaya")
+
+
+def test_each_flag_shows_the_words_that_triggered_it():
+    flags = {f["id"]: f["match"] for f in red_flags("Aapka KYC expire, turant http://bit.ly/x pe jaayein")}
+    assert flags["kyc"].lower() == "kyc" and flags["urgency"] == "turant" and "http" in flags["link"]

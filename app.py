@@ -54,6 +54,11 @@ T = {
     "safe": ("Looks safe ({:.0%} confidence)", "सुरक्षित लगता है ({:.0%} भरोसा)"),
     "risk": ("Scam risk: {:.0%}", "धोखाधड़ी का जोखिम: {:.0%}"),
     "flags": ("Red flags", "ख़तरे के संकेत"),
+    "found": ("Found in the message:", "संदेश में मिला:"),
+    "why": ("**Why this looks like a scam:** the model rates it {:.0%} likely to be a scam, "
+            "and Kavach found {} warning sign(s), explained below.",
+            "**यह धोखाधड़ी क्यों लगता है:** मॉडल के हिसाब से इसके धोखाधड़ी होने की संभावना {:.0%} है, "
+            "और Kavach को {} ख़तरे के संकेत मिले। कारण नीचे दिए हैं।"),
     "todo": ("What to do now", "अब क्या करें"),
     "overall": ("🧠 The overall wording matches scam messages the model has seen before.",
                 "🧠 संदेश की भाषा उन धोखाधड़ी संदेशों जैसी है जो मॉडल ने पहले देखे हैं।"),
@@ -68,6 +73,11 @@ T = {
                  "कोई ख़तरे का संकेत नहीं मिला। फिर भी शक हो तो कंपनी से उसके आधिकारिक ऐप या वेबसाइट से "
                  "संपर्क करें, संदेश में दिए नंबर से नहीं।"),
 }
+
+
+def _quote(snippet: str) -> str:
+    """Show a piece of the user's message as inline code, so markdown in it can't render."""
+    return "`" + " ".join(snippet.replace("`", "'").split())[:60] + "`"
 
 
 def _use_example(message: str):
@@ -132,6 +142,9 @@ if check or st.session_state.pop("auto_check", False):
                 st.success(T["safe"][hi].format(proba[label]), icon="✅")
             st.progress(risk, text=T["risk"][hi].format(risk))
 
+            if is_scam:
+                st.markdown(T["why"][hi].format(proba[label], len(flags)))
+
             # The model's own reason: always shown for a scam, even when no rule fires.
             words = key_words(model, text, prep=normalize_text) if is_scam else []
             if words:
@@ -144,7 +157,8 @@ if check or st.session_state.pop("auto_check", False):
                 for i, f in enumerate(flags):
                     icon, en, hi_title = FLAG_TITLES[f["id"]]
                     with st.container(key=f"flag_{i}"):
-                        st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}")
+                        st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}  \n"
+                                    f"{T['found'][hi]} {_quote(f['match'])}")
             elif not is_scam:
                 st.caption(T["safe_tip"][hi])
 

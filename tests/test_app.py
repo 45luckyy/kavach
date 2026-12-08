@@ -29,6 +29,9 @@ def test_app_flags_a_scam(tmp_path, monkeypatch):
     at = _check(_app(tmp_path, monkeypatch), "Aapka KYC expire ho gaya, turant link pe click karein http://bit.ly/x")
     assert "Likely scam" in at.error[0].value
     assert any("1930" in m.value for m in at.markdown)
+    # Full reason sentences, plus the words from the message that triggered them.
+    assert any("Fake KYC updates are a common scam" in m.value and "`KYC`" in m.value for m in at.markdown)
+    assert any("Why this looks like a scam" in m.value for m in at.markdown)
 
 
 def test_scam_verdict_always_shows_a_reason(tmp_path, monkeypatch):

@@ -34,8 +34,16 @@ _COMPILED = {k: re.compile(p, re.IGNORECASE) for k, (p, _, _) in _RULES.items()}
 
 
 def red_flags(text: str) -> list[dict]:
-    return [{"id": k, "en": _RULES[k][1], "hi": _RULES[k][2]}
-            for k, rx in _COMPILED.items() if rx.search(text)]
+    """Each rule that fires, with its reason and the text in the message that triggered it."""
+    hits = ((k, rx.search(text)) for k, rx in _COMPILED.items())
+    return [{"id": k, "en": _RULES[k][1], "hi": _RULES[k][2], "match": _whole_words(text, m)} for k, m in hits if m]
+
+
+def _whole_words(text: str, m: re.Match) -> str:
+    """Grow a match to the whole words around it, so 'http://' shows as the full link."""
+    start = max(text.rfind(c, 0, m.start()) for c in " \n\t") + 1
+    ends = [i for i in (text.find(c, m.end()) for c in " \n\t") if i != -1]
+    return text[start:min(ends, default=len(text))].strip(".,!?;:'\"()")
 
 
 def _clean_word(word: str) -> str:
@@ -47,12 +55,13 @@ def _clean_word(word: str) -> str:
 def key_words(model, text: str, k: int = 3, prep=lambda s: s, max_words: int = 80) -> list[str]:
     """Words that push the model towards "scam" most: drop each word and see how much the scam
     probability falls. Gives a reason even when no rule fires. Costs one batch prediction."""
-    words = list(dict.fromkeys(w for w in (_clean_word(t).lower() for t in text.split()) if len(w) > 1))[:max_words]
+    # Links are already covered by the "link" rule, and look garbled once cleaned.
+    tokens = [t for t in text.split() if "://" not in t and "www." not in t.lower()]
+    words = list(dict.fromkeys(w for w in (_clean_word(t).lower() for t in tokens) if len(w) > 1))[:max_words]
     if not words:
         return []
     scam = list(model.classes_).index("scam")
-    tokens = text.split()
-    variants = [" ".join(t for t in tokens if _clean_word(t).lower() != w) for w in words]
+    variants = [" ".join(t for t in text.split() if _clean_word(t).lower() != w) for w in words]
     probs = model.predict_proba([prep(t) for t in [text, *variants]])[:, scam]
     drops = sorted(zip(probs[0] - probs[1:], words), reverse=True)
     return [w for d, w in drops[:k] if d > 0.005]
