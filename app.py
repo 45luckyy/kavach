@@ -9,6 +9,7 @@ from kavach.explain import red_flags
 from kavach.report import REPORT_LINKS
 
 MODEL_PATH = Path("models/baseline.joblib")
+STYLE_PATH = Path("style.css")
 # Scam SMS/WhatsApp texts are short. The cap stops huge pastes from tying up the shared CPU;
 # Streamlit enforces max_chars on the server too, not just in the browser.
 MAX_CHARS = 2000
@@ -75,9 +76,15 @@ def get_model():
 
 
 st.set_page_config(page_title="Kavach · Scam message checker", page_icon="🛡️")
-st.title("🛡️ Kavach")
-st.markdown("**Is this message a scam?** Paste any SMS or WhatsApp message in Hindi, Hinglish "
-            "or English. Kavach gives a verdict, explains the red flags, and shows where to report it.")
+if STYLE_PATH.exists():
+    # Our own static stylesheet. User text never goes through st.html.
+    st.html(f"<style>{STYLE_PATH.read_text(encoding='utf-8')}</style>")
+
+with st.container(key="hero"):
+    st.title("🛡️ Kavach")
+    st.markdown("**Is this message a scam?** Paste any SMS or WhatsApp message in Hindi, Hinglish "
+                "or English. Kavach gives a verdict, explains the red flags, and shows where to report it.")
+    st.markdown("`🗣️ Hindi · Hinglish · English` `🎯 0.97 F1` `🚩 7 red-flag rules` `💻 Runs on CPU`")
 
 model = get_model()
 if model is None:
@@ -85,7 +92,7 @@ if model is None:
     st.stop()
 
 st.caption("Try an example")
-with st.container(horizontal=True, gap="small"):
+with st.container(key="examples", horizontal=True, gap="small"):
     for i, (label, message) in enumerate(EXAMPLES):
         st.button(label, key=f"example_{i}", on_click=_use_example, args=(message,))
 
@@ -110,7 +117,8 @@ if check or st.session_state.pop("auto_check", False):
         flags = red_flags(text)
         is_scam = label != "legit"
 
-        with st.container(border=True):
+        kind = "scam" if is_scam else "warn" if flags else "safe"
+        with st.container(border=True, key=f"verdict_{kind}"):
             if is_scam:
                 st.error(T["scam"][hi].format(proba[label]), icon="🚨")
             elif flags:
@@ -121,17 +129,19 @@ if check or st.session_state.pop("auto_check", False):
 
             if flags:
                 st.subheader(T["flags"][hi])
-                for f in flags:
+                for i, f in enumerate(flags):
                     icon, en, hi_title = FLAG_TITLES[f["id"]]
-                    st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}")
+                    with st.container(key=f"flag_{i}"):
+                        st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}")
             elif not is_scam:
                 st.caption(T["safe_tip"][hi])
 
         if is_scam or flags:
-            st.subheader(T["todo"][hi])
-            st.markdown(T["tips"][hi])
-            for link in REPORT_LINKS:
-                st.markdown(f"- **[{link['name']}]({link['url']})**: {link['when']}")
+            with st.container(key="report"):
+                st.subheader(T["todo"][hi])
+                st.markdown(T["tips"][hi])
+                for link in REPORT_LINKS:
+                    st.markdown(f"- **[{link['name']}]({link['url']})**: {link['when']}")
 
 st.divider()
 with st.expander("How Kavach works"):

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _app(tmp_path, monkeypatch):
     shutil.copy(ROOT / "app.py", tmp_path / "app.py")
+    shutil.copy(ROOT / "style.css", tmp_path / "style.css")
     shutil.copytree(ROOT / "kavach", tmp_path / "kavach")
     save(train(_df()), tmp_path / "models" / "baseline.joblib")
     monkeypatch.chdir(tmp_path)
@@ -66,3 +67,10 @@ def test_app_caps_message_length(tmp_path, monkeypatch):
 def test_app_does_not_render_message_as_html(tmp_path, monkeypatch):
     at = _check(_app(tmp_path, monkeypatch), "<script>alert(1)</script> KYC turant http://bit.ly/x")
     assert not any("<script>" in m.value for m in at.markdown)
+    # The only raw HTML on the page is our own stylesheet.
+    assert all(h.value.startswith("<style>") and "alert(1)" not in h.value for h in at.get("html"))
+
+
+def test_app_loads_the_stylesheet(tmp_path, monkeypatch):
+    at = _app(tmp_path, monkeypatch)
+    assert any("prefers-reduced-motion" in h.value for h in at.get("html"))

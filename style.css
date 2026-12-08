@@ -1,0 +1,104 @@
+/* Kavach look and feel. Static CSS only: no user text is ever injected as HTML. */
+:root {
+  --kv-saffron: #C2410C;
+  --kv-rust: #9A3412;
+  --kv-ember: #EA580C;
+  --kv-scam: #DC2626;
+  --kv-warn: #D97706;
+  --kv-safe: #16A34A;
+}
+
+/* Hero banner */
+.st-key-hero {
+  background: linear-gradient(120deg, #7C2D12 0%, var(--kv-rust) 35%, var(--kv-saffron) 70%, #B45309 100%);
+  background-size: 200% 200%;
+  animation: kv-shift 14s ease-in-out infinite alternate, kv-rise .6s ease-out both;
+  border-radius: 1rem;
+  padding: 1.75rem 1.75rem 1.25rem;
+  box-shadow: 0 10px 30px -12px rgba(154, 52, 18, .55);
+}
+.st-key-hero, .st-key-hero h1, .st-key-hero p, .st-key-hero strong { color: #FFFFFF !important; }
+.st-key-hero h1 { font-size: 2.6rem; letter-spacing: -.02em; padding-bottom: .25rem; }
+.st-key-hero [data-testid="stCaptionContainer"] p { color: #FFEDD5 !important; }
+.st-key-hero code {
+  background: rgba(255, 255, 255, .16); color: #FFFFFF; border-radius: 999px;
+  padding: .2rem .7rem; font-family: inherit; font-size: .85rem; white-space: nowrap;
+}
+
+/* Example buttons: chips that lift on hover */
+.st-key-examples button {
+  border-radius: 999px; border: 1px solid rgba(194, 65, 12, .35);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.st-key-examples button:hover {
+  transform: translateY(-2px); background: rgba(234, 88, 12, .08);
+  box-shadow: 0 6px 14px -8px rgba(194, 65, 12, .6); border-color: var(--kv-saffron);
+}
+
+/* Primary check button */
+.st-key-check button {
+  background: linear-gradient(120deg, var(--kv-rust), var(--kv-saffron));
+  border: none; border-radius: .6rem; padding: .55rem 1.3rem;
+  box-shadow: 0 6px 16px -8px rgba(194, 65, 12, .9);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.st-key-check button:hover { transform: translateY(-1px); filter: brightness(1.08);
+  box-shadow: 0 10px 22px -8px rgba(194, 65, 12, .9); }
+
+/* Message box focus ring */
+.st-key-message textarea:focus { box-shadow: 0 0 0 3px rgba(234, 88, 12, .25); }
+
+/* Verdict card: slides in, coloured edge by verdict */
+[class*="st-key-verdict_"] {
+  border-left: 6px solid var(--kv-accent) !important; border-radius: .9rem !important;
+  animation: kv-rise .45s ease-out both;
+  box-shadow: 0 12px 28px -18px var(--kv-accent);
+}
+.st-key-verdict_scam { --kv-accent: var(--kv-scam); }
+.st-key-verdict_warn { --kv-accent: var(--kv-warn); }
+.st-key-verdict_safe { --kv-accent: var(--kv-safe); }
+.st-key-verdict_scam [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p { font-size: 1.15rem; font-weight: 600; }
+.st-key-verdict_scam [data-testid="stAlertContainer"] { animation: kv-pulse 1.6s ease-out 1; }
+
+/* Risk bar: fill colour follows the verdict */
+[class*="st-key-verdict_"] [data-testid="stProgressBarTrack"] > div {
+  background: var(--kv-accent) !important;
+}
+.st-key-verdict_scam [data-testid="stProgressBarTrack"] > div {
+  background: linear-gradient(90deg, var(--kv-warn), var(--kv-scam)) !important;
+}
+
+/* Red flags appear one after another */
+[class*="st-key-flag_"] {
+  background: rgba(220, 38, 38, .06); border-radius: .6rem; padding: .6rem .8rem;
+  animation: kv-rise .4s ease-out both;
+  transition: transform .15s ease, background-color .15s ease;
+}
+[class*="st-key-flag_"]:hover { transform: translateX(4px); background: rgba(220, 38, 38, .1); }
+.st-key-flag_1 { animation-delay: .08s; } .st-key-flag_2 { animation-delay: .16s; }
+.st-key-flag_3 { animation-delay: .24s; } .st-key-flag_4 { animation-delay: .32s; }
+.st-key-flag_5 { animation-delay: .40s; } .st-key-flag_6 { animation-delay: .48s; }
+
+/* Report box */
+.st-key-report {
+  background: rgba(234, 88, 12, .06); border: 1px solid rgba(194, 65, 12, .2);
+  border-radius: .9rem; padding: 1rem 1.25rem; animation: kv-rise .5s ease-out .2s both;
+}
+
+/* Metric tiles */
+[data-testid="stMetric"] {
+  background: rgba(234, 88, 12, .06); border-radius: .75rem; padding: .75rem 1rem;
+  border-top: 3px solid var(--kv-saffron);
+}
+
+@keyframes kv-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes kv-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes kv-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); }
+  100% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
+}
+
+/* Respect users who turn off motion in their OS. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
