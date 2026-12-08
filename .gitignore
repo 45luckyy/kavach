@@ -1,0 +1,11 @@
+data/
+models/*
+!models/baseline.joblib
+reports/
+kaggle/
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+.streamlit/secrets.toml
+*.pyc
