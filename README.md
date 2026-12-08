@@ -4,7 +4,7 @@ Paste an SMS or WhatsApp message in Hindi, Hinglish or English. Kavach tells you
 a scam, explains the red flags in English or Hindi, and points you to the official places to report it
 (1930, cybercrime.gov.in, Chakshu on Sanchar Saathi).
 
-> Status: model and evaluation done. Deploy is next.
+> **Live demo:** [kavach-scam-checker.streamlit.app](https://kavach-scam-checker.streamlit.app/)
 
 ## How it works
 ```
