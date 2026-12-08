@@ -1,6 +1,7 @@
 import shutil
 from pathlib import Path
 
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from kavach.baseline import save, train
@@ -15,6 +16,7 @@ def _app(tmp_path, monkeypatch):
     shutil.copytree(ROOT / "kavach", tmp_path / "kavach")
     save(train(_df()), tmp_path / "models" / "baseline.joblib")
     monkeypatch.chdir(tmp_path)
+    st.cache_resource.clear()
     return AppTest.from_file(str(tmp_path / "app.py")).run()
 
 
@@ -36,7 +38,7 @@ def test_app_flags_a_scam(tmp_path, monkeypatch):
 
 def test_scam_verdict_always_shows_a_reason(tmp_path, monkeypatch):
     # No regex rule matches this text, so the reason must come from the model's key words.
-    at = _check(_app(tmp_path, monkeypatch), "bill pending call karein")
+    at = _check(_app(tmp_path, monkeypatch), "bijli bill pending, connection aaj raat call karein, expire ho gaya")
     assert "Likely scam" in at.error[0].value
     assert any("pending" in m.value or "bill" in m.value for m in at.markdown)
 
@@ -84,3 +86,27 @@ def test_app_does_not_render_message_as_html(tmp_path, monkeypatch):
 def test_app_loads_the_stylesheet(tmp_path, monkeypatch):
     at = _app(tmp_path, monkeypatch)
     assert any("prefers-reduced-motion" in h.value for h in at.get("html"))
+
+
+def test_real_model_gets_the_example_chips_right(monkeypatch):
+    # Regression guard: the shipped model must call the 3 scam examples scam and the 3 normal ones safe.
+    monkeypatch.chdir(ROOT)
+    st.cache_resource.clear()  # other tests cache a toy model under the same function
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    for i in range(6):
+        at.button(key=f"example_{i}").click().run()
+        assert not at.exception
+        assert bool(at.error) == (i < 3), f"example {i}"
+
+
+def test_real_model_is_unsure_not_scam_on_a_formal_bank_email(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    st.cache_resource.clear()
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    email = ("Dear SBI Cardholder, We welcome you to the SBI Card family. We are pleased to inform you that your "
+             "SBI Credit Card application has been approved. You will receive your card at the mailing address "
+             "mentioned on the application form. Please refer to the attached letter for more details. "
+             "Assuring you the best of our service at all times. Warm regards, SBI Card")
+    at = _check(at, email)
+    assert not at.error
+    assert "Not sure" in at.warning[0].value

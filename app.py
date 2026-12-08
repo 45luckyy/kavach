@@ -5,7 +5,7 @@ import streamlit as st
 
 from kavach.baseline import load
 from kavach.data import normalize_text
-from kavach.explain import key_words, red_flags
+from kavach.explain import key_words, red_flags, verdict
 from kavach.report import REPORT_LINKS
 
 MODEL_PATH = Path("models/baseline.joblib")
@@ -51,6 +51,10 @@ T = {
     "scam": ("Likely scam ({:.0%} confidence)", "संभावित धोखाधड़ी ({:.0%} भरोसा)"),
     "careful": ("Model says legit ({:.0%}), but the message has warning signs. Be careful.",
                 "मॉडल के हिसाब से सुरक्षित ({:.0%}), पर संदेश में ख़तरे के संकेत हैं। सावधान रहें।"),
+    "unsure": ("Not sure ({:.0%} scam score). The model leans towards scam but found no clear warning signs. "
+               "Check with the sender through their official app or website before you act.",
+               "पक्का नहीं ({:.0%} धोखाधड़ी स्कोर)। मॉडल को कुछ शक है, पर कोई साफ़ ख़तरे का संकेत नहीं मिला। "
+               "कुछ भी करने से पहले भेजने वाले से उनके आधिकारिक ऐप या वेबसाइट से पुष्टि करें।"),
     "safe": ("Looks safe ({:.0%} confidence)", "सुरक्षित लगता है ({:.0%} भरोसा)"),
     "risk": ("Scam risk: {:.0%}", "धोखाधड़ी का जोखिम: {:.0%}"),
     "flags": ("Red flags", "ख़तरे के संकेत"),
@@ -113,7 +117,7 @@ with st.container(key="examples", horizontal=True, gap="small"):
 
 text = st.text_area("Message", key="message", height=150, max_chars=MAX_CHARS,
                     placeholder="Aapka KYC expire ho gaya hai, turant is link par update karein...")
-st.caption("🔒 Your message is checked on the spot and not saved.")
+st.caption("🔒 Your message is checked on the spot and not saved. Works best on short SMS / WhatsApp messages.")
 
 with st.container(horizontal=True, vertical_alignment="center"):
     check = st.button("Check message", key="check", type="primary", icon="🔍")
@@ -126,27 +130,28 @@ if check or st.session_state.pop("auto_check", False):
         st.info("Paste a message first, or tap one of the examples above.")
     else:
         clean = normalize_text(text)
-        label = model.predict([clean])[0]
         proba = dict(zip(model.classes_, model.predict_proba([clean])[0]))
         risk = 1 - proba["legit"]
         flags = red_flags(text)
-        is_scam = label != "legit"
+        kind = verdict(risk, len(flags))
+        is_scam = kind == "scam"
 
-        kind = "scam" if is_scam else "warn" if flags else "safe"
-        with st.container(border=True, key=f"verdict_{kind}"):
+        with st.container(border=True, key=f"verdict_{'warn' if kind in ('unsure', 'careful') else kind}"):
             if is_scam:
-                st.error(T["scam"][hi].format(proba[label]), icon="🚨")
-            elif flags:
-                st.warning(T["careful"][hi].format(proba[label]), icon="⚠️")
+                st.error(T["scam"][hi].format(risk), icon="🚨")
+            elif kind == "unsure":
+                st.warning(T["unsure"][hi].format(risk), icon="🤔")
+            elif kind == "careful":
+                st.warning(T["careful"][hi].format(proba["legit"]), icon="⚠️")
             else:
-                st.success(T["safe"][hi].format(proba[label]), icon="✅")
+                st.success(T["safe"][hi].format(proba["legit"]), icon="✅")
             st.progress(risk, text=T["risk"][hi].format(risk))
 
             if is_scam:
-                st.markdown(T["why"][hi].format(proba[label], len(flags)))
+                st.markdown(T["why"][hi].format(risk, len(flags)))
 
             # The model's own reason: always shown for a scam, even when no rule fires.
-            words = key_words(model, text, prep=normalize_text) if is_scam else []
+            words = key_words(model, text, prep=normalize_text) if kind in ("scam", "unsure") else []
             if words:
                 st.markdown(T["words"][hi].format(" ".join(f"`{w}`" for w in words)))
             elif is_scam and not flags:
@@ -159,7 +164,7 @@ if check or st.session_state.pop("auto_check", False):
                     with st.container(key=f"flag_{i}"):
                         st.markdown(f"{icon} **{hi_title if hi else en}**  \n{f['hi'] if hi else f['en']}  \n"
                                     f"{T['found'][hi]} {_quote(f['match'])}")
-            elif not is_scam:
+            elif kind == "safe":
                 st.caption(T["safe_tip"][hi])
 
         if is_scam or flags:

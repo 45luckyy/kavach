@@ -67,3 +67,12 @@ def test_flags_job_and_fee_scams():
 def test_each_flag_shows_the_words_that_triggered_it():
     flags = {f["id"]: f["match"] for f in red_flags("Aapka KYC expire, turant http://bit.ly/x pe jaayein")}
     assert flags["kyc"].lower() == "kyc" and flags["urgency"] == "turant" and "http" in flags["link"]
+
+
+def test_verdict_bands():
+    from kavach.explain import verdict
+    assert verdict(0.95, 0) == "scam"
+    assert verdict(0.58, 0) == "unsure"   # weak model score and no red flags
+    assert verdict(0.58, 2) == "scam"     # weak score, but the rules agree
+    assert verdict(0.30, 1) == "careful"
+    assert verdict(0.10, 0) == "safe"

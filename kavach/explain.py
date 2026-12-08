@@ -65,3 +65,16 @@ def key_words(model, text: str, k: int = 3, prep=lambda s: s, max_words: int = 8
     probs = model.predict_proba([prep(t) for t in [text, *variants]])[:, scam]
     drops = sorted(zip(probs[0] - probs[1:], words), reverse=True)
     return [w for d, w in drops[:k] if d > 0.005]
+
+
+# Below this scam probability, with no red flags, we say "not sure" instead of "scam".
+# Picked on the validation split: at 0.7 half the model's false alarms (9 of 18) become "not sure",
+# and the 7 real scams in that band still get a warning, never a "looks safe".
+UNSURE_BELOW = 0.7
+
+
+def verdict(scam_prob: float, n_flags: int) -> str:
+    """scam / unsure / careful / safe, from the model score and the rule hits."""
+    if scam_prob >= 0.5:
+        return "scam" if scam_prob >= UNSURE_BELOW or n_flags else "unsure"
+    return "careful" if n_flags else "safe"
