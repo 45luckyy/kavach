@@ -36,7 +36,7 @@ if st.button("Check", type="primary") and text.strip():
     is_scam = label != "legit"
 
     if is_scam:
-        st.error(f"Likely scam: **{label}** ({proba[label]:.0%} confidence)")
+        st.error(f"Likely scam ({proba[label]:.0%} confidence)")
     elif flags:
         st.warning(f"Model says legit ({proba[label]:.0%}), but the message has warning signs. Be careful.")
     else:
