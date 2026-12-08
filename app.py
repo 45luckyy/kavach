@@ -5,7 +5,7 @@ import streamlit as st
 
 from kavach.baseline import load
 from kavach.data import normalize_text
-from kavach.explain import red_flags
+from kavach.explain import key_words, red_flags
 from kavach.report import REPORT_LINKS
 
 MODEL_PATH = Path("models/baseline.joblib")
@@ -43,6 +43,7 @@ FLAG_TITLES = {
     "threat": ("⚠️", "Threat", "धमकी"),
     "prize": ("🎁", "Prize bait", "इनाम का लालच"),
     "money": ("💸", "Money request", "पैसों की माँग"),
+    "job": ("💼", "Easy-money job offer", "आसान कमाई वाली नौकरी"),
 }
 
 # UI text as (English, Hindi).
@@ -54,6 +55,10 @@ T = {
     "risk": ("Scam risk: {:.0%}", "धोखाधड़ी का जोखिम: {:.0%}"),
     "flags": ("Red flags", "ख़तरे के संकेत"),
     "todo": ("What to do now", "अब क्या करें"),
+    "overall": ("🧠 The overall wording matches scam messages the model has seen before.",
+                "🧠 संदेश की भाषा उन धोखाधड़ी संदेशों जैसी है जो मॉडल ने पहले देखे हैं।"),
+    "words": ("🧠 **Words that made the model suspicious:** {}",
+              "🧠 **इन शब्दों से मॉडल को शक हुआ:** {}"),
     "tips": ("Don't click the link, don't pay, and never share an OTP or PIN. "
              "Block the sender, then report it:",
              "लिंक न खोलें, पैसे न भेजें, और OTP या PIN किसी को न बताएं। "
@@ -84,7 +89,7 @@ with st.container(key="hero"):
     st.title("🛡️ Kavach")
     st.markdown("**Is this message a scam?** Paste any SMS or WhatsApp message in Hindi, Hinglish "
                 "or English. Kavach gives a verdict, explains the red flags, and shows where to report it.")
-    st.markdown("`🗣️ Hindi · Hinglish · English` `🎯 0.97 F1` `🚩 7 red-flag rules` `💻 Runs on CPU`")
+    st.markdown("`🗣️ Hindi · Hinglish · English` `🎯 0.97 F1` `🚩 8 red-flag rules` `💻 Runs on CPU`")
 
 model = get_model()
 if model is None:
@@ -126,6 +131,13 @@ if check or st.session_state.pop("auto_check", False):
             else:
                 st.success(T["safe"][hi].format(proba[label]), icon="✅")
             st.progress(risk, text=T["risk"][hi].format(risk))
+
+            # The model's own reason: always shown for a scam, even when no rule fires.
+            words = key_words(model, text, prep=normalize_text) if is_scam else []
+            if words:
+                st.markdown(T["words"][hi].format(" ".join(f"`{w}`" for w in words)))
+            elif is_scam and not flags:
+                st.markdown(T["overall"][hi])
 
             if flags:
                 st.subheader(T["flags"][hi])

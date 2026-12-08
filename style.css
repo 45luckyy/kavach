@@ -11,11 +11,18 @@
 /* Hero banner */
 .st-key-hero {
   background: linear-gradient(120deg, #7C2D12 0%, var(--kv-rust) 35%, var(--kv-saffron) 70%, #B45309 100%);
-  background-size: 200% 200%;
-  animation: kv-shift 14s ease-in-out infinite alternate, kv-rise .6s ease-out both;
+  background-size: 220% 220%;
+  animation: kv-shift 7s ease-in-out infinite alternate, kv-rise .7s cubic-bezier(.2,.8,.2,1) both;
+  position: relative; overflow: hidden;
   border-radius: 1rem;
   padding: 1.75rem 1.75rem 1.25rem;
   box-shadow: 0 10px 30px -12px rgba(154, 52, 18, .55);
+}
+/* A soft light band sweeps across the banner every few seconds. */
+.st-key-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .22) 50%, transparent 65%);
+  transform: translateX(-120%); animation: kv-shine 4.5s ease-in-out 1s infinite;
 }
 .st-key-hero, .st-key-hero h1, .st-key-hero p, .st-key-hero strong { color: #FFFFFF !important; }
 .st-key-hero h1 { font-size: 2.6rem; letter-spacing: -.02em; padding-bottom: .25rem; }
@@ -23,15 +30,22 @@
 .st-key-hero code {
   background: rgba(255, 255, 255, .16); color: #FFFFFF; border-radius: 999px;
   padding: .2rem .7rem; font-family: inherit; font-size: .85rem; white-space: nowrap;
+  display: inline-block; animation: kv-pop .5s cubic-bezier(.3,1.5,.5,1) both;
 }
+.st-key-hero code:nth-of-type(1) { animation-delay: .35s; } .st-key-hero code:nth-of-type(2) { animation-delay: .45s; }
+.st-key-hero code:nth-of-type(3) { animation-delay: .55s; } .st-key-hero code:nth-of-type(4) { animation-delay: .65s; }
 
 /* Example buttons: chips that lift on hover */
 .st-key-examples button {
   border-radius: 999px; border: 1px solid rgba(194, 65, 12, .35);
   transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
+[class*="st-key-example_"] { animation: kv-rise .45s ease-out both; }
+.st-key-example_1 { animation-delay: .06s; } .st-key-example_2 { animation-delay: .12s; }
+.st-key-example_3 { animation-delay: .18s; } .st-key-example_4 { animation-delay: .24s; }
+.st-key-example_5 { animation-delay: .30s; }
 .st-key-examples button:hover {
-  transform: translateY(-2px); background: rgba(234, 88, 12, .08);
+  transform: translateY(-3px) scale(1.04); background: rgba(234, 88, 12, .08);
   box-shadow: 0 6px 14px -8px rgba(194, 65, 12, .6); border-color: var(--kv-saffron);
 }
 
@@ -40,9 +54,10 @@
   background: linear-gradient(120deg, var(--kv-rust), var(--kv-saffron));
   border: none; border-radius: .6rem; padding: .55rem 1.3rem;
   box-shadow: 0 6px 16px -8px rgba(194, 65, 12, .9);
+  animation: kv-glow 2.4s ease-in-out infinite;
   transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
 }
-.st-key-check button:hover { transform: translateY(-1px); filter: brightness(1.08);
+.st-key-check button:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08);
   box-shadow: 0 10px 22px -8px rgba(194, 65, 12, .9); }
 
 /* Message box focus ring */
@@ -51,7 +66,7 @@
 /* Verdict card: slides in, coloured edge by verdict */
 [class*="st-key-verdict_"] {
   border-left: 6px solid var(--kv-accent) !important; border-radius: .9rem !important;
-  animation: kv-rise .45s ease-out both;
+  animation: kv-reveal .55s cubic-bezier(.2,.8,.2,1) both;
   box-shadow: 0 12px 28px -18px var(--kv-accent);
 }
 .st-key-verdict_scam { --kv-accent: var(--kv-scam); }
@@ -63,6 +78,7 @@
 /* Risk bar: fill colour follows the verdict */
 [class*="st-key-verdict_"] [data-testid="stProgressBarTrack"] > div {
   background: var(--kv-accent) !important;
+  animation: kv-fill 1.1s cubic-bezier(.2,.8,.2,1) .25s both;
 }
 .st-key-verdict_scam [data-testid="stProgressBarTrack"] > div {
   background: linear-gradient(90deg, var(--kv-warn), var(--kv-scam)) !important;
@@ -93,12 +109,24 @@
 
 @keyframes kv-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes kv-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes kv-shine { 0% { transform: translateX(-120%); } 45%, 100% { transform: translateX(120%); } }
+@keyframes kv-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes kv-reveal { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes kv-fill { from { transform: translateX(-100%); } }
+@keyframes kv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kv-glow {
+  0%, 100% { box-shadow: 0 6px 16px -8px rgba(194, 65, 12, .9); }
+  50% { box-shadow: 0 6px 22px -4px rgba(234, 88, 12, .75); }
+}
 @keyframes kv-pulse {
   0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); }
   100% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
 }
 
-/* Respect users who turn off motion in their OS. */
+/* Users who turn off animations in their OS get gentle fades only, no movement. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition-property: color, background-color, border-color !important; }
+  .st-key-hero::after { display: none; }
+  .st-key-hero, [class*="st-key-verdict_"], [class*="st-key-flag_"], .st-key-report { animation: kv-fade .5s ease-out both !important; }
+  .st-key-examples button:hover, .st-key-check button:hover, [class*="st-key-flag_"]:hover { transform: none; }
 }

@@ -2,10 +2,16 @@
 # Show users a generic error; tracebacks and file paths go to the server log only.
 showErrorDetails = "none"
 
-[theme]
-# Light theme with a deep saffron accent. Text colours meet WCAG AA contrast on these backgrounds.
-base = "light"
+# Two themes, so the menu keeps its System / Light / Dark switch.
+# Same saffron accent in both; text colours meet WCAG AA contrast on their backgrounds.
+[theme.light]
 primaryColor = "#C2410C"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#FFF7ED"
 textColor = "#1C1917"
+
+[theme.dark]
+primaryColor = "#C2410C"
+backgroundColor = "#17110E"
+secondaryBackgroundColor = "#2A1C15"
+textColor = "#FAF5F0"

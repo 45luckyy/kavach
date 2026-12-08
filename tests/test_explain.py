@@ -34,3 +34,31 @@ def test_report_links_include_1930_and_official_sites():
 
 def test_no_false_flags_inside_ordinary_words():
     assert red_flags("Abhishek ka husband wonderful hai") == []
+
+
+def test_key_words_finds_the_words_that_push_towards_scam():
+    from kavach.baseline import train
+    from kavach.explain import key_words
+    from tests.test_model import _df
+    words = key_words(train(_df()), "bill pending call karein, mummy")
+    assert words and "mummy" not in words
+    assert all(w.isalnum() or any(c.isalpha() for c in w) for w in words)
+
+
+def test_key_words_strips_markdown_characters():
+    from kavach.baseline import train
+    from kavach.explain import key_words
+    from tests.test_model import _df
+    for w in key_words(train(_df()), "**bill** `pending` [call](http://x) <b>karein</b>", k=10):
+        assert not set(w) & set("*`[]()<>/:")
+
+
+def test_flags_bare_scam_domains_and_deactivation():
+    assert "link" in _ids("card details dobara bharein netflix-billing-help.com")
+    assert "threat" in _ids("aapka number 2 ghante me deactivate hoga")
+
+
+def test_flags_job_and_fee_scams():
+    assert "job" in _ids("part time task hai, YouTube video like karo aur 150 per like kamao")
+    assert "money" in _ids("Processing ke liye 2,500 pehle jama karein")
+    assert "prize" in _ids("Aapka number lucky draw me chuna gaya")

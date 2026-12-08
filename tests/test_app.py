@@ -31,6 +31,13 @@ def test_app_flags_a_scam(tmp_path, monkeypatch):
     assert any("1930" in m.value for m in at.markdown)
 
 
+def test_scam_verdict_always_shows_a_reason(tmp_path, monkeypatch):
+    # No regex rule matches this text, so the reason must come from the model's key words.
+    at = _check(_app(tmp_path, monkeypatch), "bill pending call karein")
+    assert "Likely scam" in at.error[0].value
+    assert any("pending" in m.value or "bill" in m.value for m in at.markdown)
+
+
 def test_app_says_legit_for_a_normal_message(tmp_path, monkeypatch):
     at = _check(_app(tmp_path, monkeypatch), "kal milte hain office mein")
     assert "Looks safe" in at.success[0].value
